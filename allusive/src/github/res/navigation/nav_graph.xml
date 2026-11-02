@@ -44,8 +44,7 @@
     </fragment>
     <fragment
         android:id="@+id/mainFragment"
-        android:name="com.afterroot.allusive2.ui.fragment.MainFragment"
-        tools:layout="@layout/fragment_main">
+        android:name="com.afterroot.allusive2.ui.fragment.MainFragment">
         <action
             android:id="@+id/toRepo"
             app:destination="@id/repoFragment"
