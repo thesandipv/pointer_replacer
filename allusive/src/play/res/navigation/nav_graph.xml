@@ -7,8 +7,7 @@
 
     <fragment
         android:id="@+id/repoFragment"
-        android:name="com.afterroot.allusive2.ui.fragment.PointersRepoFragment"
-        tools:layout="@layout/fragment_pointer_repo">
+        android:name="com.afterroot.allusive2.ui.fragment.PointersRepoFragment">
         <action
             android:id="@+id/action_repo_dest_to_settings_dest"
             app:destination="@id/settingsFragment"

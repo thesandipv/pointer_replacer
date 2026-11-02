@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
@@ -145,7 +146,6 @@ import org.jetbrains.anko.design.longSnackbar
 import org.jetbrains.anko.find
 import timber.log.Timber
 import com.afterroot.allusive2.resources.R as CommonR
-import androidx.core.graphics.createBitmap
 
 data class MainUiState(
   val appliedPointerPath: String? = null,
