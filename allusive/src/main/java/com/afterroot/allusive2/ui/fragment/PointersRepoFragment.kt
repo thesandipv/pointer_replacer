@@ -84,6 +84,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.MenuProvider
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.findNavController
 import androidx.navigation.fragment.findNavController
@@ -99,6 +100,7 @@ import com.afterroot.allusive2.Reason
 import com.afterroot.allusive2.Settings
 import com.afterroot.allusive2.data.mapper.toPointer
 import com.afterroot.allusive2.data.mapper.toRoomPointer
+import com.afterroot.allusive2.data.model.UserData
 import com.afterroot.allusive2.data.pointers
 import com.afterroot.allusive2.data.reports
 import com.afterroot.allusive2.data.requests
@@ -110,6 +112,7 @@ import com.afterroot.allusive2.home.HomeActions
 import com.afterroot.allusive2.model.Pointer
 import com.afterroot.allusive2.model.PointerReport
 import com.afterroot.allusive2.model.PointerRequest
+import com.afterroot.allusive2.repository.UserDataRepository
 import com.afterroot.allusive2.ui.OnboardingActivity
 import com.afterroot.allusive2.ui.RepoNavigator
 import com.afterroot.allusive2.viewmodel.MainSharedViewModel
@@ -155,6 +158,8 @@ class PointersRepoFragment : Fragment() {
 
   @Inject lateinit var storage: FirebaseStorage
 
+  @Inject lateinit var userDataRepository: UserDataRepository
+
   private var fabApply: ExtendedFloatingActionButton? = null
   private lateinit var targetPath: String
   private val networkViewModel: NetworkViewModel by activityViewModels()
@@ -171,7 +176,11 @@ class PointersRepoFragment : Fragment() {
     return ComposeView(requireContext()).apply {
       setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
       setContent {
-        Theme {
+        val userData by userDataRepository.userData.collectAsStateWithLifecycle(UserData())
+        Theme(
+          darkThemeConfig = userData.darkThemeConfig,
+          dynamicColor = userData.useDynamicColor,
+        ) {
           PointersRepoScreen()
         }
       }

@@ -5,6 +5,7 @@
 package com.afterroot.ui.common.compose.theme
 
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -16,25 +17,30 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import com.afterroot.allusive2.Settings
-import com.afterroot.allusive2.resources.R
+import com.afterroot.allusive2.data.model.DarkThemeConfig
 
 @Composable
-fun Theme(content: @Composable () -> Unit) {
+fun Theme(
+  darkThemeConfig: DarkThemeConfig? = null,
+  darkTheme: Boolean? = null,
+  dynamicColor: Boolean? = null,
+  content: @Composable () -> Unit,
+) {
   val context = LocalContext.current
 
-  val settings = Settings(context)
-  val colorScheme: ColorScheme = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-    when (settings.theme) {
-      stringResource(R.string.theme_light) -> dynamicLightColorScheme(context)
-      else -> dynamicDarkColorScheme(context)
-    }
-  } else {
-    when (settings.theme) {
-      stringResource(R.string.theme_light) -> lightColorScheme()
-      else -> darkColorScheme()
-    }
+  val isDark = when {
+    darkTheme != null -> darkTheme
+    darkThemeConfig == DarkThemeConfig.LIGHT -> false
+    darkThemeConfig == DarkThemeConfig.DARK -> true
+    else -> isSystemInDarkTheme()
+  }
+
+  val useDynamic = (dynamicColor ?: true) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+  val colorScheme: ColorScheme = when {
+    useDynamic && isDark -> dynamicDarkColorScheme(context)
+    useDynamic && !isDark -> dynamicLightColorScheme(context)
+    isDark -> darkColorScheme()
+    else -> lightColorScheme()
   }
 
   MaterialTheme(

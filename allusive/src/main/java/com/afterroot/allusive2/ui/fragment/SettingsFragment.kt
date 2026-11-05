@@ -10,7 +10,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,7 +132,11 @@ class SettingsFragment : Fragment() {
   ): View = ComposeView(requireContext()).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
-      Theme {
+      val userData by userDataRepository.userData.collectAsStateWithLifecycle(UserData())
+      Theme(
+        darkThemeConfig = userData.darkThemeConfig,
+        dynamicColor = userData.useDynamicColor,
+      ) {
         SettingsScreen()
       }
     }
@@ -565,12 +568,11 @@ class SettingsFragment : Fragment() {
       ThemeSelectionDialog(
         currentConfig = userData.darkThemeConfig,
         onDismiss = { showThemeDialog = false },
-        onThemeSelected = { newConfig, nightMode ->
+        onThemeSelected = { newConfig ->
           showThemeDialog = false
           coroutineScope.launch {
             userDataRepository.setDarkThemeConfig(newConfig)
           }
-          AppCompatDelegate.setDefaultNightMode(nightMode)
         },
       )
     }
@@ -746,29 +748,12 @@ class SettingsFragment : Fragment() {
   private fun ThemeSelectionDialog(
     currentConfig: DarkThemeConfig,
     onDismiss: () -> Unit,
-    onThemeSelected: (DarkThemeConfig, Int) -> Unit,
+    onThemeSelected: (DarkThemeConfig) -> Unit,
   ) {
     val themeOptions = listOf(
-      Triple(
-        stringResource(CommonR.string.theme_device_default),
-        DarkThemeConfig.FOLLOW_SYSTEM,
-        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
-      ),
-      Triple(
-        stringResource(CommonR.string.theme_light),
-        DarkThemeConfig.LIGHT,
-        AppCompatDelegate.MODE_NIGHT_NO,
-      ),
-      Triple(
-        stringResource(CommonR.string.theme_dark),
-        DarkThemeConfig.DARK,
-        AppCompatDelegate.MODE_NIGHT_YES,
-      ),
-      Triple(
-        stringResource(CommonR.string.theme_battery),
-        DarkThemeConfig.FOLLOW_SYSTEM,
-        AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY,
-      ),
+      stringResource(CommonR.string.theme_device_default) to DarkThemeConfig.FOLLOW_SYSTEM,
+      stringResource(CommonR.string.theme_light) to DarkThemeConfig.LIGHT,
+      stringResource(CommonR.string.theme_dark) to DarkThemeConfig.DARK,
     )
 
     AlertDialog(
@@ -776,19 +761,14 @@ class SettingsFragment : Fragment() {
       title = { Text(text = "App Theme") },
       text = {
         Column {
-          themeOptions.forEach { (label, config, nightMode) ->
-            val isSelected = currentConfig == config &&
-              (
-                nightMode != AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY ||
-                  AppCompatDelegate.getDefaultNightMode() ==
-                  AppCompatDelegate.MODE_NIGHT_AUTO_BATTERY
-                )
+          themeOptions.forEach { (label, config) ->
+            val isSelected = config == currentConfig
             Row(
               modifier = Modifier
                 .fillMaxWidth()
                 .selectable(
                   selected = isSelected,
-                  onClick = { onThemeSelected(config, nightMode) },
+                  onClick = { onThemeSelected(config) },
                   role = Role.RadioButton,
                 )
                 .padding(vertical = 12.dp),

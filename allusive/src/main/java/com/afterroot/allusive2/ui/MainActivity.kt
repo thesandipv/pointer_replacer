@@ -72,6 +72,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Named
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.jetbrains.anko.design.snackbar
 import org.jetbrains.anko.email
@@ -118,14 +120,19 @@ class MainActivity : AppCompatActivity() {
 
     lifecycleScope.launch {
       repeatOnLifecycle(Lifecycle.State.STARTED) {
-        userDataRepository.userData.collect { userData ->
-          val mode = when (userData.darkThemeConfig) {
-            DarkThemeConfig.FOLLOW_SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-            DarkThemeConfig.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
-            DarkThemeConfig.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+        userDataRepository.userData
+          .map { it.darkThemeConfig }
+          .distinctUntilChanged()
+          .collect { config ->
+            val mode = when (config) {
+              DarkThemeConfig.FOLLOW_SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+              DarkThemeConfig.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO
+              DarkThemeConfig.DARK -> AppCompatDelegate.MODE_NIGHT_YES
+            }
+            if (AppCompatDelegate.getDefaultNightMode() != mode) {
+              AppCompatDelegate.setDefaultNightMode(mode)
+            }
           }
-          AppCompatDelegate.setDefaultNightMode(mode)
-        }
       }
     }
 

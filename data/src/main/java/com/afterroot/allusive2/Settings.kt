@@ -178,11 +178,16 @@ class Settings @Inject constructor(@ApplicationContext val context: Context) {
     get() = getBoolean(Constants.PREF_KEY_FIRST_INSTALL, true)
     set(value) = putBoolean(Constants.PREF_KEY_FIRST_INSTALL, value)
 
-  val theme: String?
+  var theme: String?
     get() = getString(
       Constants.PREF_KEY_THEME,
       context.getString(CommonR.string.theme_device_default),
     )
+    set(value) = putString(Constants.PREF_KEY_THEME, value)
+
+  var isDynamicColor: Boolean
+    get() = getBoolean(context.getString(CommonR.string.key_use_dynamic_color), true)
+    set(value) = putBoolean(context.getString(CommonR.string.key_use_dynamic_color), value)
 
   var applyMethod
     get() = getInt("pointer_apply_method", -1)

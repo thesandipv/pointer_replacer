@@ -106,6 +106,7 @@ import com.afterroot.allusive2.R
 import com.afterroot.allusive2.Settings
 import com.afterroot.allusive2.base.reboot
 import com.afterroot.allusive2.base.softReboot
+import com.afterroot.allusive2.data.model.UserData
 import com.afterroot.allusive2.database.MyDatabase
 import com.afterroot.allusive2.database.addLocalPointer
 import com.afterroot.allusive2.getMinPointerSize
@@ -113,6 +114,7 @@ import com.afterroot.allusive2.getPointerSaveDir
 import com.afterroot.allusive2.getPointerSaveRootDir
 import com.afterroot.allusive2.home.HomeActions
 import com.afterroot.allusive2.model.RoomPointer
+import com.afterroot.allusive2.repository.UserDataRepository
 import com.afterroot.allusive2.ui.OnboardingActivity
 import com.afterroot.allusive2.utils.whenBuildIs
 import com.afterroot.allusive2.viewmodel.MainSharedViewModel
@@ -239,6 +241,8 @@ class MainFragment : Fragment() {
 
   @Inject lateinit var settings: Settings
 
+  @Inject lateinit var userDataRepository: UserDataRepository
+
   private val sharedViewModel: MainSharedViewModel by activityViewModels()
   private var targetPath: String? = null
   private val uiState = MutableStateFlow(MainUiState())
@@ -295,7 +299,11 @@ class MainFragment : Fragment() {
   ): View = ComposeView(requireContext()).apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent {
-      Theme {
+      val userData by userDataRepository.userData.collectAsStateWithLifecycle(UserData())
+      Theme(
+        darkThemeConfig = userData.darkThemeConfig,
+        dynamicColor = userData.useDynamicColor,
+      ) {
         val state by uiState.collectAsStateWithLifecycle()
         val localPointers by myDatabase.pointerDao().getAll().asFlow()
           .collectAsStateWithLifecycle(initialValue = emptyList())
