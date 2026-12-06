@@ -66,9 +66,7 @@
             android:name="com.afterroot.allusive2.ui.MainActivity"
             android:exported="true"
             android:theme="@style/MyTheme.Main"
-            android:windowSoftInputMode="adjustResize">
-            <nav-graph android:value="@navigation/nav_graph" />
-        </activity>
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name="com.afterroot.allusive2.ui.OnboardingActivity"

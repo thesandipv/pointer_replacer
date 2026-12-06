@@ -2,19 +2,17 @@
  * Copyright (C) 2020-2026 Sandip Vaghela
  * SPDX-License-Identifier: Apache-2.0
  */
-package com.afterroot.allusive2.ui.fragment
+
+package com.afterroot.allusive2.ui.screens
 
 import android.annotation.SuppressLint
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,17 +20,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,153 +46,71 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.Fragment
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.fragment.findNavController
 import coil.compose.rememberAsyncImagePainter
 import coil.request.ImageRequest
 import com.afollestad.materialdialogs.MaterialDialog
 import com.afollestad.materialdialogs.color.ColorPalette
 import com.afollestad.materialdialogs.color.colorChooser
 import com.afterroot.allusive2.Constants.POINTER_TOUCH
-import com.afterroot.allusive2.R
 import com.afterroot.allusive2.Settings
 import com.afterroot.allusive2.getMinPointerSize
-import com.afterroot.ui.common.compose.theme.Theme
-import com.afterroot.utils.extensions.getDrawableExt
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import dagger.hilt.android.AndroidEntryPoint
-import java.io.File
-import javax.inject.Inject
-import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.MutableStateFlow
 import com.afterroot.allusive2.resources.R as CommonR
+import java.io.File
+import kotlin.math.roundToInt
 
-/**
- * Created by Sandip on 04-10-2017.
- */
-@AndroidEntryPoint
-class CustomizeFragment : Fragment() {
-  private lateinit var typePath: String
+@Composable
+fun CustomizeScreen(
+  pointerType: Int,
+  settings: Settings,
+  onNavigateUp: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val context = LocalContext.current
+  val minSize = remember(context) { context.getMinPointerSize() }
 
-  @Inject lateinit var settings: Settings
-  private var pointerType: Int = 0
-
-  private val sizeState = MutableStateFlow(0)
-  private val paddingState = MutableStateFlow(0)
-  private val alphaState = MutableStateFlow(255)
-  private val colorState = MutableStateFlow(0)
-
-  private val minSize: Int
-    get() = requireContext().getMinPointerSize()
-
-  override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
-    pointerType = requireArguments().getInt("TYPE")
-    initValues()
-  }
-
-  private fun initValues() {
-    val min = minSize
-    settings.apply {
+  var size by remember {
+    mutableIntStateOf(
       if (pointerType == POINTER_TOUCH) {
-        sizeState.value = pointerSize.coerceAtLeast(min)
-        paddingState.value = pointerPadding
-        alphaState.value = pointerAlpha
-        colorState.value = pointerColor
-        typePath = selectedPointerPath.orEmpty()
+        settings.pointerSize.coerceAtLeast(minSize)
       } else {
-        sizeState.value = mouseSize.coerceAtLeast(min)
-        paddingState.value = mousePadding
-        alphaState.value = mouseAlpha
-        colorState.value = mouseColor
-        typePath = selectedMousePath.orEmpty()
-      }
-    }
+        settings.mouseSize.coerceAtLeast(minSize)
+      },
+    )
+  }
+  var padding by remember {
+    mutableIntStateOf(if (pointerType == POINTER_TOUCH) settings.pointerPadding else settings.mousePadding)
+  }
+  var alpha by remember {
+    mutableIntStateOf(if (pointerType == POINTER_TOUCH) settings.pointerAlpha else settings.mouseAlpha)
+  }
+  var color by remember {
+    mutableIntStateOf(if (pointerType == POINTER_TOUCH) settings.pointerColor else settings.mouseColor)
   }
 
-  override fun onCreateView(
-    inflater: LayoutInflater,
-    container: ViewGroup?,
-    savedInstanceState: Bundle?,
-  ): View = ComposeView(requireContext()).apply {
-    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-    setContent {
-      Theme {
-        val size by sizeState.collectAsStateWithLifecycle()
-        val padding by paddingState.collectAsStateWithLifecycle()
-        val alpha by alphaState.collectAsStateWithLifecycle()
-        val color by colorState.collectAsStateWithLifecycle()
-
-        CustomizePointerScreen(
-          typePath = typePath,
-          size = size,
-          minSize = minSize,
-          maxSize = settings.maxPointerSize,
-          padding = padding,
-          maxPadding = settings.maxPointerPadding,
-          alpha = alpha,
-          isAlphaEnabled = settings.isEnableAlpha,
-          tintColor = color,
-          onSizeChange = { sizeState.value = it },
-          onPaddingChange = { paddingState.value = it },
-          onAlphaChange = { alphaState.value = it },
-          onChangeColorClick = { showColorChooser() },
-          onResetColorClick = { resetColor() },
-        )
-      }
-    }
-  }
-
-  override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-    super.onViewCreated(view, savedInstanceState)
-
-    requireActivity().findViewById<ExtendedFloatingActionButton>(R.id.fab_apply)?.apply {
-      icon = requireContext().getDrawableExt(CommonR.drawable.ic_action_apply)
-      setOnClickListener {
-        val sizeVal = sizeState.value
-        val paddingVal = paddingState.value
-        val alphaVal = alphaState.value
-        val colorVal = colorState.value
-
-        if (pointerType == POINTER_TOUCH) {
-          settings.apply {
-            pointerSize = sizeVal
-            pointerPadding = paddingVal
-            pointerAlpha = alphaVal
-            pointerColor = colorVal
-          }
-        } else {
-          settings.apply {
-            mouseSize = sizeVal
-            mousePadding = paddingVal
-            mouseAlpha = alphaVal
-            mouseColor = colorVal
-          }
-        }
-        findNavController().navigateUp()
-      }
+  val typePath = remember {
+    if (pointerType == POINTER_TOUCH) {
+      settings.selectedPointerPath.orEmpty()
+    } else {
+      settings.selectedMousePath.orEmpty()
     }
   }
 
   @SuppressLint("CheckResult")
-  private fun showColorChooser() {
+  fun showColorChooser() {
     val tmpColor = if (pointerType == POINTER_TOUCH) {
       settings.pointerTmpColor
     } else {
       settings.mouseTmpColor
     }
 
-    MaterialDialog(requireContext()).show {
+    MaterialDialog(context).show {
       title(CommonR.string.choose_color)
       colorChooser(
         ColorPalette.Primary,
@@ -197,7 +119,7 @@ class CustomizeFragment : Fragment() {
         showAlphaSelector = true,
         initialSelection = tmpColor,
       ) { _, selectedColor ->
-        colorState.value = selectedColor
+        color = selectedColor
         if (pointerType == POINTER_TOUCH) {
           settings.pointerTmpColor = selectedColor
         } else {
@@ -209,13 +131,60 @@ class CustomizeFragment : Fragment() {
     }
   }
 
-  private fun resetColor() {
+  fun resetColor() {
     if (pointerType == POINTER_TOUCH) {
       settings.pointerTmpColor = 0
     } else {
       settings.mouseTmpColor = 0
     }
-    colorState.value = 0
+    color = 0
+  }
+
+  Scaffold(
+    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    floatingActionButton = {
+      ExtendedFloatingActionButton(
+        onClick = {
+          if (pointerType == POINTER_TOUCH) {
+            settings.apply {
+              pointerSize = size
+              pointerPadding = padding
+              pointerAlpha = alpha
+              pointerColor = color
+            }
+          } else {
+            settings.apply {
+              mouseSize = size
+              mousePadding = padding
+              mouseAlpha = alpha
+              mouseColor = color
+            }
+          }
+          onNavigateUp()
+        },
+        icon = { Icon(Icons.Default.Check, contentDescription = null) },
+        text = { Text(stringResource(CommonR.string.text_action_apply)) },
+      )
+    },
+    modifier = modifier.fillMaxSize(),
+  ) { scaffoldPadding ->
+    CustomizePointerScreen(
+      typePath = typePath,
+      size = size,
+      minSize = minSize,
+      maxSize = settings.maxPointerSize,
+      padding = padding,
+      maxPadding = settings.maxPointerPadding,
+      alpha = alpha,
+      isAlphaEnabled = settings.isEnableAlpha,
+      tintColor = color,
+      onSizeChange = { size = it },
+      onPaddingChange = { padding = it },
+      onAlphaChange = { alpha = it },
+      onChangeColorClick = { showColorChooser() },
+      onResetColorClick = { resetColor() },
+      modifier = Modifier.padding(scaffoldPadding),
+    )
   }
 }
 
@@ -268,7 +237,6 @@ fun CustomizePointerScreen(
         ) {
           val imageBitmap = ImageBitmap.imageResource(id = CommonR.drawable.transparent_rect)
 
-          // Remember the brush so it doesn't get re-allocated on every recomposition
           val tiledBrush = remember(imageBitmap) {
             ShaderBrush(
               ImageShader(

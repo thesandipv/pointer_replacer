@@ -4,26 +4,25 @@
  */
 package com.afterroot.allusive2.ui
 
-import androidx.fragment.app.Fragment
-import androidx.navigation.fragment.findNavController
+import android.content.Context
+import androidx.navigation.NavHostController
 import com.afterroot.allusive2.Constants
-import com.afterroot.allusive2.R
-import com.afterroot.allusive2.ui.fragment.PointersRepoFragmentDirections
+import com.afterroot.allusive2.ui.navigation.MagiskRRORoute
 
 object RepoNavigator {
   fun installRro(
-    fragment: Fragment,
+    context: Context,
+    navController: NavHostController,
     docId: String,
     fileName: String,
     pointerType: Int = Constants.POINTER_TOUCH,
   ) {
-    if (fragment.findNavController().currentDestination?.id == R.id.repoFragment) {
-      val directions = PointersRepoFragmentDirections.repoToRroInstall(
+    navController.navigate(
+      MagiskRRORoute(
         repoDocId = docId,
         pointerFileName = fileName,
         pointerType = pointerType,
-      )
-      fragment.findNavController().navigate(directions)
-    }
+      ),
+    )
   }
 }

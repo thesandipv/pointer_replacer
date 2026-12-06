@@ -2,18 +2,13 @@
  * Copyright (C) 2020-2026 Sandip Vaghela
  * SPDX-License-Identifier: Apache-2.0
  */
-package com.afterroot.allusive2.ui.fragment
+package com.afterroot.allusive2.ui.screens
 
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -24,6 +19,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -46,6 +43,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,24 +52,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -81,14 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.MenuProvider
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.navigation.findNavController
-import androidx.navigation.fragment.findNavController
-import androidx.navigation.ui.onNavDestinationSelected
+import androidx.navigation.NavHostController
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -113,7 +105,7 @@ import com.afterroot.allusive2.model.Pointer
 import com.afterroot.allusive2.model.PointerReport
 import com.afterroot.allusive2.model.PointerRequest
 import com.afterroot.allusive2.repository.UserDataRepository
-import com.afterroot.allusive2.ui.OnboardingActivity
+import com.afterroot.allusive2.resources.R as CommonR
 import com.afterroot.allusive2.ui.RepoNavigator
 import com.afterroot.allusive2.viewmodel.MainSharedViewModel
 import com.afterroot.allusive2.viewmodel.NetworkViewModel
@@ -126,176 +118,150 @@ import com.afterroot.utils.getMaterialColor
 import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.bumptech.glide.request.transition.DrawableCrossFadeFactory
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import com.google.firebase.storage.FirebaseStorage
-import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.text.SimpleDateFormat
-import javax.inject.Inject
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import org.jetbrains.anko.toast
 import timber.log.Timber
-import com.afterroot.allusive2.repo.R as RepoR
-import com.afterroot.allusive2.resources.R as CommonR
 
-@AndroidEntryPoint
-class PointersRepoFragment : Fragment() {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RepoScreen(
+  navController: NavHostController,
+  firebaseUtils: FirebaseUtils,
+  firestore: FirebaseFirestore,
+  storage: FirebaseStorage,
+  myDatabase: MyDatabase,
+  settings: Settings,
+  sharedViewModel: MainSharedViewModel,
+  networkViewModel: NetworkViewModel,
+  onNavigateToNewPost: () -> Unit,
+  onNavigateToRRORequest: () -> Unit,
+  onNavigateToLogin: () -> Unit = {},
+  modifier: Modifier = Modifier,
+) {
+  val context = LocalContext.current
+  val coroutineScope = rememberCoroutineScope()
+  val targetPath = remember(context) { context.getPointerSaveDir() }
+  var isNetworkAvailableState by remember { mutableStateOf(true) }
 
-  @Inject lateinit var firebaseUtils: FirebaseUtils
+  DisposableEffect(networkViewModel) {
+    val lifecycleOwner = context as? androidx.lifecycle.LifecycleOwner
+    if (lifecycleOwner != null) {
+      networkViewModel.monitor(
+        lifecycleOwner,
+        onConnect = { isNetworkAvailableState = true },
+        onDisconnect = { isNetworkAvailableState = false },
+      )
+    }
+    onDispose {}
+  }
 
-  @Inject lateinit var firestore: FirebaseFirestore
+  val pointers = sharedViewModel.pointers.collectAsLazyPagingItems()
+  var selectedOrderBy by remember { mutableStateOf(settings.orderBy) }
+  var filterRRO by remember { mutableStateOf(settings.filterRRO) }
 
-  @Inject lateinit var myDatabase: MyDatabase
+  var activePointerInfo by remember { mutableStateOf<Pointer?>(null) }
+  var activePointerOptions by remember { mutableStateOf<Pointer?>(null) }
+  var pointerToEdit by remember { mutableStateOf<Pointer?>(null) }
+  var pointerToDelete by remember { mutableStateOf<Pointer?>(null) }
+  var pointerToReport by remember { mutableStateOf<Pointer?>(null) }
+  var pointerForRroTypeSelection by remember { mutableStateOf<Pointer?>(null) }
+  var signInRequiredMessage by remember { mutableStateOf<String?>(null) }
 
-  @Inject lateinit var settings: Settings
-
-  @Inject lateinit var storage: FirebaseStorage
-
-  @Inject lateinit var userDataRepository: UserDataRepository
-
-  private var fabApply: ExtendedFloatingActionButton? = null
-  private lateinit var targetPath: String
-  private val networkViewModel: NetworkViewModel by activityViewModels()
-  private val sharedViewModel: MainSharedViewModel by activityViewModels()
-
-  private var isNetworkAvailableState by mutableStateOf(true)
-
-  override fun onCreateView(
-    inflater: LayoutInflater,
-    container: ViewGroup?,
-    savedInstanceState: Bundle?,
-  ): View {
-    fabApply = requireActivity().findViewById(R.id.fab_apply)
-    return ComposeView(requireContext()).apply {
-      setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-      setContent {
-        val userData by userDataRepository.userData.collectAsStateWithLifecycle(UserData())
-        Theme(
-          darkThemeConfig = userData.darkThemeConfig,
-          dynamicColor = userData.useDynamicColor,
-        ) {
-          PointersRepoScreen()
+  fun showInterstitialAd(onAdDismiss: () -> Unit = {}) {
+    sharedViewModel.showInterstitialAd()
+    coroutineScope.launch {
+      sharedViewModel.actions.collectLatest { action ->
+        if (action is HomeActions.OnIntAdDismiss) {
+          onAdDismiss()
+          coroutineContext.job.cancel()
         }
       }
     }
   }
 
-  override fun onResume() {
-    super.onResume()
-    networkViewModel.monitor(
-      this,
-      onConnect = {
-        isNetworkAvailableState = true
-        updateFab(true)
-      },
-      onDisconnect = {
-        isNetworkAvailableState = false
-        updateFab(false)
-      },
+  fun downloadPointer(pointer: Pointer) {
+    val dialog = context.showStaticProgressDialog(
+      context.getString(CommonR.string.text_progress_downloading),
     )
-  }
-
-  override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-    super.onViewCreated(view, savedInstanceState)
-    targetPath = requireContext().getPointerSaveDir()
-
-    requireActivity().addMenuProvider(
-      object : MenuProvider {
-        override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-          menuInflater.inflate(RepoR.menu.menu_repo, menu)
-        }
-
-        override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
-          android.R.id.home -> false
-
-          RepoR.id.repo_request_status -> {
-            findNavController().navigate(R.id.repo_to_rro_request)
-            true
-          }
-
-          else -> menuItem.onNavDestinationSelected(findNavController())
-        }
-      },
-      viewLifecycleOwner,
-    )
-  }
-
-  private fun updateFab(isAvailable: Boolean) {
-    if (fabApply == null) {
-      fabApply = requireActivity().findViewById(R.id.fab_apply)
-    }
-    fabApply?.let { fab ->
-      if (!isAvailable) {
-        fab.hide()
-      } else {
-        fab.apply {
-          show()
-          setOnClickListener {
-            if (firebaseUtils.isUserSignedIn) {
-              requireActivity().findNavController(
-                R.id.fragment_repo_nav,
-              ).navigate(R.id.repo_to_new_pointer)
-            } else {
-              showSignInRequiredDialog(getString(CommonR.string.dialog_msg_sign_in_to_upload))
+    val ref = storage.pointers().child(pointer.filename!!)
+    ref.getFile(File("$targetPath${pointer.filename}"))
+      .addOnSuccessListener {
+        sharedViewModel.displayMsg(context.getString(CommonR.string.msg_pointer_downloaded))
+        coroutineScope.launch {
+          if (!BuildConfig.DEBUG) {
+            pointer.docId?.let { it1 ->
+              firestore.pointers().document(it1)
+                .update(DatabaseFields.FIELD_DOWNLOADS, FieldValue.increment(1))
             }
           }
-          icon = requireContext().getDrawableExt(CommonR.drawable.ic_add)
+          myDatabase.pointerDao().add(pointer.toRoomPointer())
         }
+        dialog.dismiss()
+      }.addOnFailureListener {
+        sharedViewModel.displayMsg(context.getString(CommonR.string.msg_error))
+        dialog.dismiss()
       }
-    }
   }
 
-  @OptIn(ExperimentalMaterial3Api::class)
-  @Composable
-  private fun PointersRepoScreen() {
-    val pointers = sharedViewModel.pointers.collectAsLazyPagingItems()
-    var selectedOrderBy by remember { mutableStateOf(settings.orderBy) }
-    var filterRRO by remember { mutableStateOf(settings.filterRRO) }
-
-    var activePointerInfo by remember { mutableStateOf<Pointer?>(null) }
-    var activePointerOptions by remember { mutableStateOf<Pointer?>(null) }
-    var pointerToEdit by remember { mutableStateOf<Pointer?>(null) }
-    var pointerToDelete by remember { mutableStateOf<Pointer?>(null) }
-    var pointerToReport by remember { mutableStateOf<Pointer?>(null) }
-    var pointerForRroTypeSelection by remember { mutableStateOf<Pointer?>(null) }
-    var signInRequiredMessage by remember { mutableStateOf<String?>(null) }
-
-    if (!isNetworkAvailableState) {
-      NoNetworkLayout(onRetry = { onResume() })
-    } else {
-      Column(modifier = Modifier.fillMaxSize()) {
-        FilterSortChipsRow(
-          selectedOrderBy = selectedOrderBy,
-          filterRRO = filterRRO,
-          onOrderByChanged = { newOrder ->
-            selectedOrderBy = newOrder
-            settings.orderBy = newOrder
-            pointers.refresh()
+  Scaffold(
+    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    floatingActionButton = {
+      if (isNetworkAvailableState) {
+        ExtendedFloatingActionButton(
+          onClick = {
+            if (firebaseUtils.isUserSignedIn) {
+              onNavigateToNewPost()
+            } else {
+              signInRequiredMessage = context.getString(CommonR.string.dialog_msg_sign_in_to_upload)
+            }
           },
-          onFilterRROChanged = { newFilter ->
-            filterRRO = newFilter
-            settings.filterRRO = newFilter
-            pointers.refresh()
-          },
+          icon = { Icon(Icons.Default.Add, contentDescription = null) },
+          text = { Text(stringResource(CommonR.string.text_action_post)) },
         )
-
-        PullToRefreshBox(
-          isRefreshing = pointers.loadState.refresh is LoadState.Loading,
-          onRefresh = { pointers.refresh() },
-          modifier = Modifier.fillMaxSize(),
-        ) {
-          PointersList(
-            pointers = pointers,
-            onPointerClick = { activePointerInfo = it },
-            onPointerLongClick = { activePointerOptions = it },
+      }
+    },
+    modifier = modifier.fillMaxSize(),
+  ) { scaffoldPadding ->
+    Box(modifier = Modifier.padding(scaffoldPadding)) {
+      if (!isNetworkAvailableState) {
+        NoNetworkLayout(onRetry = { pointers.refresh() })
+      } else {
+        Column(modifier = Modifier.fillMaxSize()) {
+          FilterSortChipsRow(
+            selectedOrderBy = selectedOrderBy,
+            filterRRO = filterRRO,
+            onOrderByChanged = { newOrder ->
+              selectedOrderBy = newOrder
+              settings.orderBy = newOrder
+              pointers.refresh()
+            },
+            onFilterRROChanged = { newFilter ->
+              filterRRO = newFilter
+              settings.filterRRO = newFilter
+              pointers.refresh()
+            },
           )
+
+          PullToRefreshBox(
+            isRefreshing = pointers.loadState.refresh is LoadState.Loading,
+            onRefresh = { pointers.refresh() },
+            modifier = Modifier.fillMaxSize(),
+          ) {
+            PointersList(
+              pointers = pointers,
+              storage = storage,
+              onPointerClick = { activePointerInfo = it },
+              onPointerLongClick = { activePointerOptions = it },
+            )
+          }
         }
       }
     }
@@ -303,6 +269,9 @@ class PointersRepoFragment : Fragment() {
     activePointerInfo?.let { pointer ->
       PointerInfoBottomSheet(
         pointer = pointer,
+        storage = storage,
+        myDatabase = myDatabase,
+        firestore = firestore,
         onDismiss = { activePointerInfo = null },
         onDownload = {
           downloadPointer(it)
@@ -312,7 +281,8 @@ class PointersRepoFragment : Fragment() {
           showInterstitialAd {
             if (BuildConfig.DISTRIBUTION == "play") {
               RepoNavigator.installRro(
-                fragment = this@PointersRepoFragment,
+                context = context,
+                navController = navController,
                 docId = selectedPointer.docId.toString(),
                 fileName = selectedPointer.filename.toString(),
               )
@@ -325,11 +295,11 @@ class PointersRepoFragment : Fragment() {
         },
         onRequestRro = { selectedPointer ->
           if (!firebaseUtils.isUserSignedIn) {
-            signInRequiredMessage = getString(CommonR.string.dialog_msg_sign_in_to_request_rro)
+            signInRequiredMessage = context.getString(CommonR.string.dialog_msg_sign_in_to_request_rro)
             return@PointerInfoBottomSheet
           }
           showInterstitialAd {
-            lifecycleScope.launch {
+            coroutineScope.launch {
               firestore.pointers().document(selectedPointer.docId.toString())
                 .update(DatabaseFields.FIELD_RRO_REQUESTED, true)
                 .await()
@@ -340,7 +310,7 @@ class PointersRepoFragment : Fragment() {
               )
               firestore.requests().document(selectedPointer.docId.toString()).set(request)
                 .addOnSuccessListener {
-                  requireContext().toast("RRO Requested")
+                  Toast.makeText(context, "RRO Requested", Toast.LENGTH_SHORT).show()
                   activePointerInfo = null
                 }.addOnFailureListener {
                   Timber.d("onRequestRro: ${it.message}")
@@ -382,7 +352,7 @@ class PointersRepoFragment : Fragment() {
         onSave = { updatedTitle, updatedDesc ->
           pointerToEdit = null
           if (pointer.name != updatedTitle || pointer.description != updatedDesc) {
-            lifecycleScope.launch {
+            coroutineScope.launch {
               val snapshot = firestore.pointers().whereEqualTo(
                 DatabaseFields.FIELD_FILENAME,
                 pointer.filename,
@@ -409,7 +379,7 @@ class PointersRepoFragment : Fragment() {
         onDismiss = { pointerToDelete = null },
         onConfirmDelete = {
           pointerToDelete = null
-          lifecycleScope.launch {
+          coroutineScope.launch {
             pointer.docId?.let { docId ->
               firestore.pointers().document(docId).delete().await()
               try {
@@ -420,7 +390,7 @@ class PointersRepoFragment : Fragment() {
               pointer.filename?.let { filename ->
                 storage.pointers().child(filename).delete()
               }
-              requireContext().toast(CommonR.string.msg_delete_success)
+              Toast.makeText(context, context.getString(CommonR.string.msg_delete_success), Toast.LENGTH_SHORT).show()
               pointers.refresh()
             }
           }
@@ -434,7 +404,7 @@ class PointersRepoFragment : Fragment() {
         onDismiss = { pointerToReport = null },
         onReasonSelected = { reasonCode ->
           pointerToReport = null
-          lifecycleScope.launch {
+          coroutineScope.launch {
             val report = PointerReport(
               pointerId = pointer.docId,
               reporterUid = firebaseUtils.uid,
@@ -445,9 +415,9 @@ class PointersRepoFragment : Fragment() {
                 firestore.pointers().document(docId)
                   .update(DatabaseFields.FIELD_REPORT_COUNT, FieldValue.increment(1))
               }
-              requireContext().toast(CommonR.string.msg_report_success)
+              Toast.makeText(context, context.getString(CommonR.string.msg_report_success), Toast.LENGTH_SHORT).show()
             }.addOnFailureListener {
-              requireContext().toast(CommonR.string.msg_error)
+              Toast.makeText(context, context.getString(CommonR.string.msg_error), Toast.LENGTH_SHORT).show()
             }
           }
         },
@@ -460,7 +430,8 @@ class PointersRepoFragment : Fragment() {
         onTypeSelected = { selectedType ->
           pointerForRroTypeSelection = null
           RepoNavigator.installRro(
-            fragment = this@PointersRepoFragment,
+            context = context,
+            navController = navController,
             docId = pointer.docId.toString(),
             fileName = pointer.filename.toString(),
             pointerType = selectedType,
@@ -475,17 +446,14 @@ class PointersRepoFragment : Fragment() {
         onDismiss = { signInRequiredMessage = null },
         onSignIn = {
           signInRequiredMessage = null
-          startActivity(
-            Intent(requireContext(), OnboardingActivity::class.java).apply {
-              putExtra(OnboardingActivity.EXTRA_SIGN_IN, true)
-            },
-          )
+          onNavigateToLogin()
         },
       )
     }
   }
+}
 
-  @Composable
+@Composable
   private fun NoNetworkLayout(onRetry: () -> Unit) {
     Box(
       modifier = Modifier.fillMaxSize(),
@@ -573,12 +541,13 @@ class PointersRepoFragment : Fragment() {
     }
   }
 
-  @Composable
-  private fun PointersList(
-    pointers: LazyPagingItems<Pointer>,
-    onPointerClick: (Pointer) -> Unit,
-    onPointerLongClick: (Pointer) -> Unit,
-  ) {
+@Composable
+private fun PointersList(
+  pointers: LazyPagingItems<Pointer>,
+  storage: FirebaseStorage,
+  onPointerClick: (Pointer) -> Unit,
+  onPointerLongClick: (Pointer) -> Unit,
+) {
     val context = LocalContext.current
     val minPointerSizeDp = with(LocalDensity.current) { context.getMinPointerSize().toDp() }
 
@@ -766,16 +735,19 @@ class PointersRepoFragment : Fragment() {
     )
   }
 
-  @OptIn(ExperimentalMaterial3Api::class)
-  @Composable
-  private fun PointerInfoBottomSheet(
-    pointer: Pointer,
-    onDismiss: () -> Unit,
-    onDownload: (Pointer) -> Unit,
-    onInstallRro: (Pointer) -> Unit,
-    onRequestRro: (Pointer) -> Unit,
-    onSignInRequired: (String) -> Unit,
-  ) {
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PointerInfoBottomSheet(
+  pointer: Pointer,
+  storage: FirebaseStorage,
+  myDatabase: MyDatabase,
+  firestore: FirebaseFirestore,
+  onDismiss: () -> Unit,
+  onDownload: (Pointer) -> Unit,
+  onInstallRro: (Pointer) -> Unit,
+  onRequestRro: (Pointer) -> Unit,
+  onSignInRequired: (String) -> Unit,
+) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var isInstalled by remember(pointer.filename) { mutableStateOf(false) }
@@ -1122,68 +1094,21 @@ class PointersRepoFragment : Fragment() {
     )
   }
 
-  @Composable
-  private fun SignInRequiredDialog(message: String, onDismiss: () -> Unit, onSignIn: () -> Unit) {
-    AlertDialog(
-      onDismissRequest = onDismiss,
-      title = { Text(text = stringResource(CommonR.string.dialog_title_sign_in_required)) },
-      text = { Text(text = message) },
-      confirmButton = {
-        Button(onClick = onSignIn) {
-          Text(text = stringResource(CommonR.string.text_login))
-        }
-      },
-      dismissButton = {
-        TextButton(onClick = onDismiss) {
-          Text(text = stringResource(android.R.string.cancel))
-        }
-      },
-    )
-  }
-
-  private fun downloadPointer(pointer: Pointer) {
-    val dialog = requireContext().showStaticProgressDialog(
-      getString(CommonR.string.text_progress_downloading),
-    )
-    val ref = storage.pointers().child(pointer.filename!!)
-    ref.getFile(File("$targetPath${pointer.filename}"))
-      .addOnSuccessListener {
-        sharedViewModel.displayMsg(getString(CommonR.string.msg_pointer_downloaded))
-        lifecycleScope.launch {
-          if (!BuildConfig.DEBUG) {
-            pointer.docId?.let { it1 ->
-              firestore.pointers().document(it1)
-                .update(DatabaseFields.FIELD_DOWNLOADS, FieldValue.increment(1))
-            }
-          }
-          myDatabase.pointerDao().add(pointer.toRoomPointer())
-        }
-        dialog.dismiss()
-      }.addOnFailureListener {
-        sharedViewModel.displayMsg(getString(CommonR.string.msg_error))
-        dialog.dismiss()
+@Composable
+private fun SignInRequiredDialog(message: String, onDismiss: () -> Unit, onSignIn: () -> Unit) {
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(text = stringResource(CommonR.string.dialog_title_sign_in_required)) },
+    text = { Text(text = message) },
+    confirmButton = {
+      Button(onClick = onSignIn) {
+        Text(text = stringResource(CommonR.string.text_login))
       }
-  }
-
-  private fun showSignInRequiredDialog(message: String) {
-    signInRequiredMessage = message
-  }
-
-  private var signInRequiredMessage by mutableStateOf<String?>(null)
-
-  private val coroutineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
-    Timber.e(throwable, "CoroutineException: ${throwable.message}")
-  }
-
-  private fun showInterstitialAd(onAdDismiss: () -> Unit = {}) {
-    sharedViewModel.showInterstitialAd()
-    lifecycleScope.launch(coroutineExceptionHandler) {
-      sharedViewModel.actions.collectLatest { action ->
-        if (action is HomeActions.OnIntAdDismiss) {
-          onAdDismiss()
-        }
-        coroutineContext.job.cancel()
+    },
+    dismissButton = {
+      TextButton(onClick = onDismiss) {
+        Text(text = stringResource(android.R.string.cancel))
       }
-    }
-  }
+    },
+  )
 }
