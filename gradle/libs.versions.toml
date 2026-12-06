@@ -16,6 +16,7 @@ composeBom = "2026.09.00"
 constraintLayout = "2.2.2"
 coreKtx = "1.19.0"
 coreSplash = "1.2.0"
+credentials = "1.5.0"
 crshlyticsPlugin = "3.0.8"
 dagger = "2.60.1"
 datastore = "1.2.1"
@@ -27,6 +28,7 @@ firebaseUi = "9.1.1"
 fragmentKtx = "1.9.0"
 glide = "5.0.9"
 googleMaterial = "1.14.0"
+googleid = "1.1.1"
 gson = "2.14.0"
 hilt = "2.60.1"
 hilt-x = "1.4.0"
@@ -144,6 +146,8 @@ androidx-collection = { module = "androidx.collection:collection-ktx", version.r
 androidx-constraintLayout = { module = "androidx.constraintlayout:constraintlayout", version.ref = "constraintLayout" }
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-core-splash = { module = "androidx.core:core-splashscreen", version.ref = "coreSplash" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 androidx-datastore = { module = "androidx.datastore:datastore", version.ref = "datastore" }
 androidx-emoji = { module = "androidx.emoji:emoji", version.ref = "emoji" }
 androidx-fragment = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtx" }
@@ -234,6 +238,7 @@ firebase-ui-firestore = { module = "com.firebaseui:firebase-ui-firestore", versi
 firebase-ui-storage = { module = "com.firebaseui:firebase-ui-storage", version.ref = "firebaseUi" }
 
 google-blockstore = "com.google.android.gms:play-services-auth-blockstore:16.4.0"
+google-identity-googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 google-material = { module = "com.google.android.material:material", version.ref = "googleMaterial" }
 google-gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 google-play-review = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }

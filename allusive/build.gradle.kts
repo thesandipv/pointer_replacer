@@ -9,9 +9,9 @@ plugins {
   alias(libs.plugins.firebase.crashlytics)
   alias(libs.plugins.google.gms)
   alias(libs.plugins.google.ksp)
+  alias(libs.plugins.jetbrains.kotlin.serialization)
 
   id(libs.plugins.cash.licensee.get().pluginId)
-  id("androidx.navigation.safeargs.kotlin")
   id("kotlin-parcelize")
 }
 
@@ -22,7 +22,6 @@ android {
 
   buildFeatures {
     viewBinding = true
-    dataBinding = true
     buildConfig = true
   }
 
@@ -142,6 +141,7 @@ dependencies {
   implementation(libs.bundles.lifecycle)
   implementation(libs.androidx.navigation.fragment)
   implementation(libs.androidx.navigation.ui)
+  implementation(libs.kotlinx.serialization)
   implementation(libs.androidx.paging)
   implementation(libs.androidx.palette)
   implementation(libs.androidx.preference)
@@ -161,7 +161,9 @@ dependencies {
   implementation(libs.materialdialogs.bottomSheets)
   implementation(libs.materialdialogs.color)
 
-  implementation(libs.firebase.ui.auth)
+  implementation(libs.androidx.credentials)
+  implementation(libs.androidx.credentials.play.services)
+  implementation(libs.google.identity.googleid)
   implementation(libs.firebase.ui.firestore)
   implementation(libs.firebase.ui.storage)
 
